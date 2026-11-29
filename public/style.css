@@ -1,0 +1,507 @@
+:root {
+    --primary: #16a34a;
+    --primary-hover: #15803d;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
+    --warning: #d97706;
+    --bg-app: #f0fdf4;
+    --surface: #ffffff;
+    --border: #bbf7d0;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 12px;
+}
+
+.app-frame {
+    max-width: 1460px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+}
+
+/* Заголовок вікна */
+.window-titlebar {
+    background: linear-gradient(90deg, #14532d, #16a34a);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.title-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.app-logo {
+    width: 30px;
+    height: 30px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.window-titlebar h1 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+/* Панель гарячих клавіш */
+.shortcuts-bar {
+    background: #eef2ff;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.shortcuts-title {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.shortcuts-bar kbd {
+    background: #ffffff;
+    border: 1px solid #94a3b8;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+    font-family: Consolas, monospace;
+    color: var(--text-main);
+}
+
+/* Панель інструментів */
+.toolbar {
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tool-btn {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.tool-btn:hover {
+    background: #e2e8f0;
+}
+
+.tool-btn.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+
+.tool-btn.primary:hover {
+    background: var(--primary-hover);
+}
+
+.toolbar-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+    margin: 0 4px;
+}
+
+/* Вкладки таблиць */
+.tabs-bar {
+    display: flex;
+    background: #f1f5f9;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px 0;
+    gap: 6px;
+}
+
+.tab-btn {
+    padding: 9px 18px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    background: #e2e8f0;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.tab-btn.active {
+    background: #ffffff;
+    color: var(--primary);
+    border-color: var(--border);
+    margin-bottom: -1px;
+}
+
+/* Підсумкова панель */
+.summary-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    padding: 14px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+}
+
+.summary-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.summary-card.highlight {
+    border-left: 4px solid #16a34a;
+    background: #f0fdf4;
+}
+
+.summary-label {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.summary-value {
+    font-size: 16px;
+    color: var(--text-main);
+}
+
+/* Робоча область */
+.workspace {
+    padding: 16px;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.section-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.search-box label {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.search-box input {
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    width: 280px;
+    font-size: 13px;
+}
+
+.info-banner {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-size: 13px;
+}
+
+/* Таблиці */
+.table-wrapper {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+}
+
+th {
+    background: #f1f5f9;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+tbody tr:hover {
+    background: #f8fafc;
+}
+
+.empty-msg {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 24px;
+}
+
+/* Кнопки */
+.btn {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background: var(--primary-hover);
+}
+
+.btn-secondary {
+    background: #e2e8f0;
+    color: var(--text-main);
+}
+
+.btn-secondary:hover {
+    background: #cbd5e1;
+}
+
+.btn-edit {
+    background: #f59e0b;
+    color: #fff;
+    padding: 5px 9px;
+    font-size: 12px;
+    margin-right: 4px;
+}
+
+.btn-delete {
+    background: var(--danger);
+    color: #fff;
+    padding: 5px 9px;
+    font-size: 12px;
+}
+
+/* МОДАЛЬНІ ДІАЛОГОВІ ВІКНА ФІКСОВАНОГО РОЗМІРУ */
+.modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-backdrop.open {
+    display: flex;
+}
+
+.modal-dialog {
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 20px 35px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    resize: none; /* Заборона зміни розміру (фіксований розмір) */
+}
+
+/* Фіксовані розміри для кожного типу діалогових вікон */
+.fixed-modal-form {
+    width: 620px;
+    height: 490px;
+}
+
+.fixed-modal-payroll {
+    width: 560px;
+    height: 495px;
+}
+
+.fixed-modal-alert {
+    width: 440px;
+    height: 230px;
+}
+
+.fixed-modal-about {
+    width: 540px;
+    height: 330px;
+}
+
+.modal-header {
+    background: #1e3a8a;
+    color: #ffffff;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header.error {
+    background: var(--danger);
+}
+
+.modal-header.warning {
+    background: var(--warning);
+}
+
+.modal-header h2 {
+    font-size: 15px;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.modal-body {
+    padding: 16px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.form-group label {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.form-group input,
+.form-group select {
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.form-group input[readonly] {
+    background: #f1f5f9;
+}
+
+.calc-preview {
+    margin-top: 12px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.net-line {
+    font-size: 14px;
+    color: #15803d;
+}
+
+.modal-footer {
+    padding: 10px 16px;
+    background: #f8fafc;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Стандартне попередження */
+.alert-body {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.alert-icon {
+    font-size: 34px;
+}
+
+#msgModalText {
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+/* Вікно "Про програму" */
+.about-body {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+.about-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.about-info h3 {
+    font-size: 14px;
+    color: #1e3a8a;
+}

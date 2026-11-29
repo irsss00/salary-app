@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Нарахування заробітної плати співробітникам підприємства</title>
+    <!-- Користувацька піктограма (іконка) застосунку -->
+    <link rel="icon" type="image/jpeg" href="logo-removebg-preview.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Головне вікно-фрейм -->
+    <div class="app-frame">
+        <!-- Системний заголовок з користувацькою піктограмою -->
+        <header class="window-titlebar">
+            <div class="title-left">
+                <img src="logo.jpg" alt="Логотип" class="app-logo" onerror="this.style.display='none'">
+                <h1>Нарахування заробітної плати співробітникам підприємства</h1>
+            </div>
+        </header>
+
+        <!-- Підказка з гарячими клавішами -->
+        <div class="shortcuts-bar" aria-label="Гарячі клавіші">
+            <span class="shortcuts-title">Гарячі клавіші:</span>
+            <span><kbd>Alt</kbd> + <kbd>L</kbd> — додати запис;</span>
+            <span><kbd>Alt</kbd> + <kbd>O</kbd> — відкрити БД;</span>
+            <span><kbd>Alt</kbd> + <kbd>S</kbd> — зберегти БД;</span>
+            <span><kbd>Alt</kbd> + <kbd>H</kbd> — про програму</span>
+        </div>
+
+        <!-- Панель інструментів із спливаючими підказками -->
+        <div class="toolbar">
+            <button class="tool-btn" id="toolOpenDb" title="Відкрити файл бази даних із диска (Ctrl+O)">Відкрити БД</button>
+            <button class="tool-btn" id="toolSaveDb" title="Зберегти файл бази даних на диск (Ctrl+S)">Зберегти БД</button>
+            <span class="toolbar-sep"></span>
+            <button class="tool-btn primary" id="toolAdd" title="Додати новий запис у відкриту вкладку (Ctrl+N)">+ Додати запис</button>
+            <button type="button" id="toolClearDb" class="btn btn-secondary" title="Очистити записи співробітників та нарахувань">Очистити БД</button>
+            <span class="toolbar-sep"></span>
+            <button class="tool-btn" id="toolAbout" title="Відкрити вікно інформації про розробника">Про програму</button>
+            <!-- Прихований input для відкриття файлу БД -->
+            <input type="file" id="dbFileInput" accept=".db,.sqlite,.sqlite3" hidden>
+        </div>
+
+        <!-- Навігаційні вкладки для різних таблиць -->
+        <div class="tabs-bar">
+            <button class="tab-btn active" data-tab="employees">Співробітники</button>
+            <button class="tab-btn" data-tab="payroll">Нарахування зарплати</button>
+            <button class="tab-btn" data-tab="taxes">Податки</button>
+        </div>
+
+        <!-- Блок підсумкової (загальної) інформації -->
+        <section class="summary-panel" aria-label="Підсумкова інформація">
+            <div class="summary-card">
+                <span class="summary-label">Всього співробітників:</span>
+                <strong class="summary-value" id="sumEmployees">0</strong>
+            </div>
+            <div class="summary-card">
+                <span class="summary-label">Унікальних посад:</span>
+                <strong class="summary-value" id="sumPositions">0</strong>
+            </div>
+            <div class="summary-card">
+                <span class="summary-label">Фонд місячних окладів:</span>
+                <strong class="summary-value" id="sumBaseSalary">0.00 грн</strong>
+            </div>
+            <div class="summary-card">
+                <span class="summary-label">Всього нарахувань:</span>
+                <strong class="summary-value" id="sumPayrolls">0</strong>
+            </div>
+            <div class="summary-card">
+                <span class="summary-label">Утримано податків:</span>
+                <strong class="summary-value" id="sumTaxes">0.00 грн</strong>
+            </div>
+            <div class="summary-card highlight">
+                <span class="summary-label">Виплачено на руки:</span>
+                <strong class="summary-value" id="sumNetSalary">0.00 грн</strong>
+            </div>
+        </section>
+
+        <!-- Основна робоча область -->
+        <main class="workspace">
+            <!-- Вкладка 1: Співробітники -->
+            <section id="tab-employees" class="tab-content active">
+                <div class="section-controls">
+                    <div class="search-box">
+                        <label for="searchEmployeeInput">Пошук за ім'ям співробітника:</label>
+                        <input type="text" id="searchEmployeeInput" placeholder="Введіть ім'я...">
+                        <button type="button" class="btn btn-secondary" id="clearEmpSearch">Очистити</button>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnOpenAddEmployee">+ Додати співробітника</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Прізвище</th>
+                                <th>Ім'я</th>
+                                <th>По батькові</th>
+                                <th>Дата народження</th>
+                                <th>Телефон</th>
+                                <th>Email</th>
+                                <th>Дата прийняття</th>
+                                <th>Посада</th>
+                                <th>Оклад (грн)</th>
+                                <th>Дії</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeesTableBody">
+                            <tr><td colspan="11" class="empty-msg">Записів поки немає. Натисніть «Додати співробітника».</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Вкладка 2: Нарахування зарплати -->
+            <section id="tab-payroll" class="tab-content">
+                <div class="section-controls">
+                    <div class="search-box">
+                        <label for="searchPayrollInput">Пошук нарахувань за ім'ям співробітника:</label>
+                        <input type="text" id="searchPayrollInput" placeholder="Введіть ім'я співробітника...">
+                        <button type="button" class="btn btn-secondary" id="clearPaySearch">Очистити</button>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnOpenAddPayroll">+ Нарахувати зарплату</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>ПІБ співробітника</th>
+                                <th>Посада</th>
+                                <th>Місяць</th>
+                                <th>Рік</th>
+                                <th>Оклад (грн)</th>
+                                <th>Премія (грн)</th>
+                                <th>Податок (%)</th>
+                                <th>Сума податку (грн)</th>
+                                <th>До виплати (грн)</th>
+                                <th>Дії</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payrollTableBody">
+                            <tr><td colspan="11" class="empty-msg">Нарахувань поки немає. Натисніть «Нарахувати зарплату».</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Вкладка 3: Податки (незмінювана таблиця) -->
+            <section id="tab-taxes" class="tab-content">
+                <div class="info-banner">
+                    ℹ️ Довідник податкових ставок є системним і доступний лише для перегляду.
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>№</th>
+                                <th>Назва податку</th>
+                                <th>Відсоток (%)</th>
+                                <th>Опис</th>
+                            </tr>
+                        </thead>
+                        <tbody id="taxesTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- МОДАЛЬНІ ДІАЛОГОВІ ВІКНА ФІКСОВАНОГО РОЗМІРУ -->
+
+    <!-- 1. Модальне вікно додавання / редагування співробітника -->
+    <div class="modal-backdrop" id="employeeModalBackdrop">
+        <div class="modal-dialog fixed-modal-form" role="dialog" aria-modal="true" aria-labelledby="empModalTitle">
+            <div class="modal-header">
+                <h2 id="empModalTitle">Додати співробітника</h2>
+                <button type="button" class="modal-close" data-close-modal="employeeModalBackdrop" title="Закрити">✖</button>
+            </div>
+            <form id="employeeForm" class="modal-body" novalidate>
+                <input type="hidden" id="empId">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="empLastName">Прізвище *</label>
+                        <input type="text" id="empLastName" placeholder="Шевченко">
+                    </div>
+                    <div class="form-group">
+                        <label for="empFirstName">Ім'я *</label>
+                        <input type="text" id="empFirstName" placeholder="Анна">
+                    </div>
+                    <div class="form-group">
+                        <label for="empMiddleName">По батькові</label>
+                        <input type="text" id="empMiddleName" placeholder="Іванівна">
+                    </div>
+                    <div class="form-group">
+                        <label for="empBirthDate">Дата народження *</label>
+                        <input type="date" id="empBirthDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="empPhone">Телефон *</label>
+                        <input type="text" id="empPhone" placeholder="+380991234567">
+                    </div>
+                    <div class="form-group">
+                        <label for="empEmail">Email *</label>
+                        <input type="email" id="empEmail" placeholder="anna@company.ua">
+                    </div>
+                    <div class="form-group">
+                        <label for="empHireDate">Дата прийняття на роботу *</label>
+                        <input type="date" id="empHireDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="empPosition">Посада *</label>
+                        <input type="text" id="empPosition" placeholder="Frontend-розробник">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="empSalary">Місячний оклад (грн) *</label>
+                        <input type="number" id="empSalary" step="0.01" min="0" placeholder="25000">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close-modal="employeeModalBackdrop">Скасувати</button>
+                    <button type="submit" class="btn btn-primary">Зберегти</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. Модальне вікно додавання / редагування нарахування зарплати -->
+    <div class="modal-backdrop" id="payrollModalBackdrop">
+        <div class="modal-dialog fixed-modal-payroll" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+            <div class="modal-header">
+                <h2 id="payModalTitle">Нарахування заробітної плати</h2>
+                <button type="button" class="modal-close" data-close-modal="payrollModalBackdrop" title="Закрити">✖</button>
+            </div>
+            <form id="payrollForm" class="modal-body" novalidate>
+                <input type="hidden" id="payId">
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="payEmployeeSelect">Співробітник *</label>
+                        <select id="payEmployeeSelect">
+                            <option value="">-- Оберіть співробітника --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="payMonth">Місяць нарахування *</label>
+                        <select id="payMonth">
+                            <option value="Січень">Січень</option>
+                            <option value="Лютий">Лютий</option>
+                            <option value="Березень">Березень</option>
+                            <option value="Квітень">Квітень</option>
+                            <option value="Травень">Травень</option>
+                            <option value="Червень">Червень</option>
+                            <option value="Липень">Липень</option>
+                            <option value="Серпень">Серпень</option>
+                            <option value="Вересень">Вересень</option>
+                            <option value="Жовтень">Жовтень</option>
+                            <option value="Листопад">Листопад</option>
+                            <option value="Грудень">Грудень</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="payYear">Рік нарахування *</label>
+                        <input type="number" id="payYear" value="2026" min="2000" max="2100">
+                    </div>
+                    <div class="form-group">
+                        <label for="payBaseSalary">Оклад (грн) *</label>
+                        <input type="number" id="payBaseSalary" step="0.01" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="payBonus">Премія (грн) *</label>
+                        <input type="number" id="payBonus" step="1" min="0" value="0">
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="payTaxSelect">Податкова ставка *</label>
+                        <select id="payTaxSelect"></select>
+                    </div>
+                </div>
+
+                <!-- Блок попереднього автоматичного розрахунку -->
+                <div class="calc-preview">
+                    <div>Загальна зарплата (Оклад + Премія): <strong id="prevGross">0.00 грн</strong></div>
+                    <div>Сума податку: <strong id="prevTax">0.00 грн</strong></div>
+                    <div class="net-line">Зарплата до виплати: <strong id="prevNet">0.00 грн</strong></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close-modal="payrollModalBackdrop">Скасувати</button>
+                    <button type="submit" class="btn btn-primary">Зберегти нарахування</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. Стандартне модальне діалогове вікно повідомлень / попереджень / підтвердження -->
+    <div class="modal-backdrop" id="messageModalBackdrop">
+        <div class="modal-dialog fixed-modal-alert" role="dialog" aria-modal="true" aria-labelledby="msgModalTitle">
+            <div class="modal-header" id="msgModalHeader">
+                <h2 id="msgModalTitle">Повідомлення</h2>
+                <button type="button" class="modal-close" id="msgCloseX" title="Закрити">✖</button>
+            </div>
+            <div class="modal-body alert-body">
+                <div class="alert-icon" id="msgModalIcon">ℹ️</div>
+                <p id="msgModalText">Текст повідомлення</p>
+            </div>
+            <div class="modal-footer" id="msgModalFooter">
+                <button type="button" class="btn btn-primary" id="msgOkBtn">ОК</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Модальне вікно "Про програму" фіксованого розміру -->
+    <div class="modal-backdrop" id="aboutModalBackdrop">
+        <div class="modal-dialog fixed-modal-about" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+            <div class="modal-header">
+                <h2 id="aboutModalTitle">Про програму</h2>
+                <button type="button" class="modal-close" data-close-modal="aboutModalBackdrop" title="Закрити">✖</button>
+            </div>
+            <div class="modal-body about-body">
+                <div class="about-info">
+                    <h3>Робота з базою даних про нарахування зарплати співробітникам підприємства</h3>
+                    <p><strong>Версія:</strong> 1.0.0 (Курсовий проєкт, тема 21)</p>
+                    <p><strong>Розробниця:</strong> Сидоренко Ірина Сергіївна, група 6.04.122.010.24.1</p>
+                    <p><strong>Технології:</strong> HTML5, CSS3, JavaScript (ES6+), Node.js, Express, SQLite</p>
+                    <p>Програма призначена для автоматизації обліку кадрів, розрахунку податкових утримань та нарахування заробітної плати.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-close-modal="aboutModalBackdrop">Закрити</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "salary-app",
+  "version": "1.0.0",
+  "description": "Веб-застосунок для роботи з базою даних про нарахування зарплати співробітникам підприємства",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "sqlite3": "^5.1.7"
+  }
+}
