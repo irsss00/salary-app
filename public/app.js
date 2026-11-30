@@ -401,6 +401,17 @@ class PayrollClientApp {
             salary: document.getElementById('empSalary').value
         };
 
+        const MAX_SALARY = 10000000;
+        const salaryNum = Number(String(payload.salary).trim().replace(',', '.'));
+        if (!Number.isFinite(salaryNum) || salaryNum <= 0 || salaryNum > MAX_SALARY) {
+            await this.showAlert(
+                'Помилка введення даних',
+                `Оклад має бути в межах від 0.01 до ${MAX_SALARY.toLocaleString('uk-UA')} грн!`,
+                'error'
+            );
+            return;
+        }
+
         try {
             const url = id ? `/api/employees/${id}` : '/api/employees';
             const method = id ? 'PUT' : 'POST';
@@ -520,6 +531,17 @@ class PayrollClientApp {
             bonus: document.getElementById('payBonus').value,
             taxRate: document.getElementById('payTaxSelect').value
         };
+
+        const MAX_AMOUNT = 10000000;
+        const bonusNum = Number(String(payload.bonus).trim().replace(',', '.'));
+        if (!Number.isFinite(bonusNum) || bonusNum < 0 || bonusNum > MAX_AMOUNT) {
+            await this.showAlert(
+                'Помилка нарахування',
+                `Премія має бути в межах від 0 до ${MAX_AMOUNT.toLocaleString('uk-UA')} грн!`,
+                'error'
+            );
+            return;
+        }
 
         try {
             const url = id ? `/api/payrolls/${id}` : '/api/payrolls';

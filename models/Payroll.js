@@ -122,6 +122,12 @@ class Payroll {
         if (isNaN(s) || s <= 0) {
             throw new Error('Поле "Оклад" має бути додатним числом!');
         }
+
+        const MAX_SALARY = 10000000;
+        if (s > MAX_SALARY) {
+            throw new Error(`Поле "Оклад" не може перевищувати ${MAX_SALARY.toLocaleString('uk-UA')} грн!`);
+        }
+
         this.#baseSalary = Math.round(s * 100) / 100;
     }
 
@@ -146,6 +152,11 @@ class Payroll {
         }
         if (b < 0) {
             throw new Error('Поле "Премія" не може бути від\'ємним!');
+        }
+
+        const MAX_BONUS = 10000000;
+        if (b > MAX_BONUS) {
+            throw new Error(`Поле "Премія" не може перевищувати ${MAX_BONUS.toLocaleString('uk-UA')} грн!`);
         }
 
         this.#bonus = Math.round(b * 100) / 100;

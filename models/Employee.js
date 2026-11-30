@@ -268,6 +268,11 @@ class Employee {
             throw new Error('Оклад має бути більшим за нуль!');
         }
 
+        const MAX_SALARY = 10000000;
+        if (num > MAX_SALARY) {
+            throw new Error(`Оклад не може перевищувати ${MAX_SALARY.toLocaleString('uk-UA')} грн!`);
+        }
+
         this.#salary = Math.round(num * 100) / 100;
     }
 
