@@ -5,6 +5,7 @@
 class Payroll {
     #id;
     #employeeId;
+    #taxId;
     #month;
     #year;
     #baseSalary;
@@ -18,6 +19,7 @@ class Payroll {
      * @param {Object} data - Вхідні дані нарахування.
      * @param {number|null} [data.id=null] - Унікальний ідентифікатор нарахування.
      * @param {number} data.employeeId - Ідентифікатор співробітника.
+     * @param {number} data.taxId - Ідентифікатор податкової ставки.
      * @param {string} data.month - Місяць нарахування.
      * @param {number} data.year - Рік нарахування.
      * @param {number} data.baseSalary - Оклад на момент нарахування.
@@ -28,6 +30,7 @@ class Payroll {
     constructor(data) {
         this.#id = data.id || null;
         this.setEmployeeId(data.employeeId);
+        this.setTaxId(data.taxId ?? data.tax_id);
         this.setMonth(data.month);
         this.setYear(data.year);
         this.setBaseSalary(data.baseSalary);
@@ -83,6 +86,19 @@ class Payroll {
             throw new Error('Потрібно обрати співробітника зі списку!');
         }
         this.#employeeId = id;
+    }
+
+    /**
+     * Встановлює ID податку.
+     * @param {number|string} value - ID податкової ставки.
+     * @throws {Error} Якщо податок не обраний.
+     */
+    setTaxId(value) {
+        const id = Number(value);
+        if (!id || isNaN(id)) {
+            throw new Error('Потрібно обрати податкову ставку зі списку!');
+        }
+        this.#taxId = id;
     }
 
     /**
@@ -191,6 +207,9 @@ class Payroll {
     /** @returns {number} ID співробітника. */
     getEmployeeId() { return this.#employeeId; }
 
+    /** @returns {number} ID податку. */
+    getTaxId() { return this.#taxId; }
+
     /** @returns {string} Місяць. */
     getMonth() { return this.#month; }
 
@@ -220,6 +239,7 @@ class Payroll {
         return {
             ID_нарахування: this.#id,
             ID_співробітника: this.#employeeId,
+            ID_податку: this.#taxId,
             Місяць: this.#month,
             Рік: this.#year,
             Оклад: this.#baseSalary,

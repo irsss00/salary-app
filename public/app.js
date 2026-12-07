@@ -81,7 +81,7 @@ class PayrollClientApp {
         });
     }
 
-/**
+    /**
      * Ініціалізує всі обробники подій інтерфейсу та гарячих клавіш.
      */
     initEventListeners() {
@@ -147,7 +147,7 @@ class PayrollClientApp {
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message);
                 await this.loadAllData();
-                await this.showAlert('Успіх', data.message, 'info');
+                await this.showAlert('Успішно', data.message, 'info');
             } catch (err) {
                 await this.showAlert('Помилка очищення БД', err.message, 'error');
             }
@@ -256,7 +256,6 @@ class PayrollClientApp {
 
         // Замість реального ID з БД показуємо порядковий номер рядка
         tbody.innerHTML = this.employees.map((emp, index) => {
-            const fullName = [emp.Прізвище, emp["Ім'я"], emp.По_батькові].filter(Boolean).join(' ');
             const middleNameDisplay = emp.По_батькові ? this.escapeHtml(emp.По_батькові) : '—';
             return `
             <tr>
@@ -466,6 +465,8 @@ class PayrollClientApp {
             return;
         }
 
+        document.getElementById('payrollForm').reset();
+
         const empSelect = document.getElementById('payEmployeeSelect');
         empSelect.innerHTML = '<option value="">-- Оберіть співробітника --</option>' +
             this.employees.map((e) =>
@@ -474,10 +475,9 @@ class PayrollClientApp {
 
         const taxSelect = document.getElementById('payTaxSelect');
         taxSelect.innerHTML = this.taxes.map((t) =>
-            `<option value="${t.Відсоток}">${this.escapeHtml(t.Назва_податку)} — ${t.Відсоток}%</option>`
+            `<option value="${t.ID_податку}">${this.escapeHtml(t.Назва_податку)} — ${t.Відсоток}%</option>`
         ).join('');
 
-        document.getElementById('payrollForm').reset();
         document.getElementById('payId').value = id || '';
         document.getElementById('payModalTitle').textContent = id
             ? 'Редагувати нарахування зарплати'
@@ -491,7 +491,12 @@ class PayrollClientApp {
                 document.getElementById('payYear').value = rec.Рік;
                 document.getElementById('payBaseSalary').value = rec.Оклад;
                 document.getElementById('payBonus').value = rec.Премія;
-                taxSelect.value = rec.Відсоток_податку;
+                if (rec.ID_податку) {
+                    taxSelect.value = rec.ID_податку;
+                } else {
+                    const matchedTax = this.taxes.find((t) => Number(t.Відсоток) === Number(rec.Відсоток_податку));
+                    if (matchedTax) taxSelect.value = matchedTax.ID_податку;
+                }
             }
         }
 
@@ -505,7 +510,9 @@ class PayrollClientApp {
     updatePayrollPreview() {
         const base = Number(document.getElementById('payBaseSalary').value) || 0;
         const bonus = Number(document.getElementById('payBonus').value) || 0;
-        const rate = Number(document.getElementById('payTaxSelect').value) || 0;
+        const selectedTaxId = Number(document.getElementById('payTaxSelect').value);
+        const selectedTax = this.taxes.find((t) => Number(t.ID_податку) === selectedTaxId);
+        const rate = selectedTax ? Number(selectedTax.Відсоток) : 0;
 
         const gross = base + bonus;
         const tax = Math.round((gross * rate / 100) * 100) / 100;
@@ -523,13 +530,17 @@ class PayrollClientApp {
     async handleSavePayroll(e) {
         e.preventDefault();
         const id = document.getElementById('payId').value;
+        const selectedTaxId = document.getElementById('payTaxSelect').value;
+        const selectedTax = this.taxes.find((t) => Number(t.ID_податку) === Number(selectedTaxId));
+
         const payload = {
             employeeId: document.getElementById('payEmployeeSelect').value,
+            taxId: selectedTaxId,
             month: document.getElementById('payMonth').value,
             year: document.getElementById('payYear').value,
             baseSalary: document.getElementById('payBaseSalary').value,
             bonus: document.getElementById('payBonus').value,
-            taxRate: document.getElementById('payTaxSelect').value
+            taxRate: selectedTax ? selectedTax.Відсоток : ''
         };
 
         const MAX_AMOUNT = 10000000;

@@ -29,7 +29,7 @@ class DatabaseManager {
 
     /**
      * Підключається до файлу бази даних та створює необхідні таблиці, якщо їх немає.
-     * Таблиці "Співробітники" та "Нарахування зарплати" спочатку порожні,
+     * Таблиці "Співробітники" та "Нарахування_зарплати" спочатку порожні,
      * а таблиця "Податки" заповнюється фіксованими ставками.
      * @returns {Promise<void>}
      */
@@ -70,6 +70,7 @@ class DatabaseManager {
                         CREATE TABLE IF NOT EXISTS Нарахування_зарплати (
                             ID_нарахування INTEGER PRIMARY KEY AUTOINCREMENT,
                             ID_співробітника INTEGER NOT NULL,
+                            ID_податку INTEGER NOT NULL,
                             Місяць TEXT NOT NULL,
                             Рік INTEGER NOT NULL,
                             Оклад REAL NOT NULL,
@@ -77,7 +78,8 @@ class DatabaseManager {
                             Відсоток_податку REAL NOT NULL,
                             Сума_податку REAL NOT NULL,
                             До_виплати REAL NOT NULL,
-                            FOREIGN KEY (ID_співробітника) REFERENCES Співробітники(ID_співробітника) ON DELETE CASCADE
+                            FOREIGN KEY (ID_співробітника) REFERENCES Співробітники(ID_співробітника) ON DELETE CASCADE,
+                            FOREIGN KEY (ID_податку) REFERENCES Податки(ID_податку)
                         );
                     `);
 
@@ -213,6 +215,23 @@ class DatabaseManager {
     }
 
     /**
+     * Знаходить податок у кеші за ID або повертає помилку.
+     * @param {number|string} rawTaxId - ID податку.
+     * @returns {Tax}
+     */
+    #resolveTax(rawTaxId) {
+        const taxId = Number(rawTaxId);
+        if (!taxId || Number.isNaN(taxId)) {
+            throw new Error('Потрібно обрати податкову ставку з довідника!');
+        }
+        const tax = this.#taxesCache.get(taxId);
+        if (!tax) {
+            throw new Error('Обраної податкової ставки не існує в довіднику!');
+        }
+        return tax;
+    }
+
+    /**
      * Повертає список усіх співробітників із можливістю пошуку за ім'ям без урахування регістру.
      * @param {string} [searchQuery=''] - Рядок пошуку за ім'ям (або ПІБ).
      * @returns {Promise<Array<Object>>} Масив записів співробітників.
@@ -314,7 +333,7 @@ class DatabaseManager {
     }
 
     /**
-     * Повертає всі записи про нарахування зарплати разом із ПІБ співробітника.
+     * Повертає всі записи про нарахування зарплати разом із ПІБ співробітника та назвою податку.
      * @param {string} [searchQuery=''] - Фільтр за ім'ям/ПІБ співробітника.
      * @returns {Promise<Array<Object>>} Масив нарахувань.
      */
@@ -325,9 +344,11 @@ class DatabaseManager {
                 с.Прізвище,
                 с."Ім'я",
                 с.По_батькові,
-                с.Посада
+                с.Посада,
+                п.Назва_податку
             FROM Нарахування_зарплати н
             JOIN Співробітники с ON н.ID_співробітника = с.ID_співробітника
+            LEFT JOIN Податки п ON н.ID_податку = п.ID_податку
             ORDER BY н.ID_нарахування ASC;
         `);
 
@@ -347,15 +368,20 @@ class DatabaseManager {
      * Перевіряє, чи не була вже нарахована зарплата цьому співробітнику за вказаний місяць і рік.
      * @param {Object} rawData - Вхідні дані.
      * @returns {Promise<Object>} Створений запис нарахування.
-     * @throws {Error} Якщо співробітник не існує або зарплата за цей період уже нарахована.
+     * @throws {Error} Якщо співробітник або податок не існує чи зарплата за цей період уже нарахована.
      */
     async addPayroll(rawData) {
+        await this.#refreshCaches();
         const emp = this.#employeesCache.get(Number(rawData.employeeId));
         if (!emp) {
             throw new Error('Обраного співробітника не існує в базі даних!');
         }
+
+        const tax = this.#resolveTax(rawData.taxId ?? rawData.tax_id);
+        const taxRate = rawData.taxRate !== undefined ? rawData.taxRate : tax.getRate();
         const baseSalary = rawData.baseSalary !== undefined ? rawData.baseSalary : emp.Оклад;
-        const payroll = new Payroll({ ...rawData, baseSalary });
+
+        const payroll = new Payroll({ ...rawData, baseSalary, taxRate });
         this.#validatePayrollAfterHireDate(emp.Дата_прийняття, payroll.getMonth(), payroll.getYear());
 
         // Перевірка на дублювання нарахування за той самий місяць і рік
@@ -370,10 +396,11 @@ class DatabaseManager {
 
         const res = await this.#run(
             `INSERT INTO Нарахування_зарплати
-            (ID_співробітника, Місяць, Рік, Оклад, Премія, Відсоток_податку, Сума_податку, До_виплати)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            (ID_співробітника, ID_податку, Місяць, Рік, Оклад, Премія, Відсоток_податку, Сума_податку, До_виплати)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 payroll.getEmployeeId(),
+                tax.getId(),
                 payroll.getMonth(),
                 payroll.getYear(),
                 payroll.getBaseSalary(),
@@ -383,7 +410,7 @@ class DatabaseManager {
                 payroll.getNetSalary()
             ]
         );
-        return { ...payroll.toJSON(), ID_нарахування: res.lastID };
+        return { ...payroll.toJSON(), ID_податку: tax.getId(), ID_нарахування: res.lastID };
     }
 
     /**
@@ -395,12 +422,17 @@ class DatabaseManager {
      * @throws {Error} Якщо запис не знайдено або виникає дублювання за період.
      */
     async updatePayroll(id, rawData) {
+        await this.#refreshCaches();
         const emp = this.#employeesCache.get(Number(rawData.employeeId));
         if (!emp) {
             throw new Error('Обраного співробітника не існує в базі даних!');
         }
+
+        const tax = this.#resolveTax(rawData.taxId ?? rawData.tax_id);
+        const taxRate = rawData.taxRate !== undefined ? rawData.taxRate : tax.getRate();
         const baseSalary = rawData.baseSalary !== undefined ? rawData.baseSalary : emp.Оклад;
-        const payroll = new Payroll({ ...rawData, id, baseSalary });
+
+        const payroll = new Payroll({ ...rawData, id, baseSalary, taxRate });
         this.#validatePayrollAfterHireDate(emp.Дата_прийняття, payroll.getMonth(), payroll.getYear());
 
         // Перевіряємо, чи немає ІНШОГО запису для цього ж співробітника за цей місяць і рік
@@ -415,11 +447,12 @@ class DatabaseManager {
 
         const res = await this.#run(
             `UPDATE Нарахування_зарплати SET
-                ID_співробітника = ?, Місяць = ?, Рік = ?, Оклад = ?,
+                ID_співробітника = ?, ID_податку = ?, Місяць = ?, Рік = ?, Оклад = ?,
                 Премія = ?, Відсоток_податку = ?, Сума_податку = ?, До_виплати = ?
             WHERE ID_нарахування = ?`,
             [
                 payroll.getEmployeeId(),
+                tax.getId(),
                 payroll.getMonth(),
                 payroll.getYear(),
                 payroll.getBaseSalary(),
@@ -433,7 +466,7 @@ class DatabaseManager {
         if (res.changes === 0) {
             throw new Error('Запис нарахування для оновлення не знайдено!');
         }
-        return payroll.toJSON();
+        return { ...payroll.toJSON(), ID_податку: tax.getId() };
     }
 
     /**
